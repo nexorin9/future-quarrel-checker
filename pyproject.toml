@@ -1,0 +1,86 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "future-quarrel-checker"
+version = "0.1.0"
+description = "病历质控预测工具 - 在医生书写病历时预测未来会被质控科挑出的问题并实时提示"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "click>=8.0.0",
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    "openai>=1.0.0",
+    "dashscope>=1.0.0",
+    "aiohttp>=3.8.0",
+    "aiofiles>=23.0.0",
+    "httpx>=0.24.0",
+    "fastapi>=0.100.0",
+    "uvicorn>=0.24.0",
+    "python-multipart>=0.0.6",
+    "pandas>=2.0.0",
+    "openpyxl>=3.1.0",
+    "markdown>=3.5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.21.0",
+    "ruff>=0.1.0",
+    "mypy>=1.5.0",
+    "black>=23.0.0",
+]
+
+[project.scripts]
+quarrel-checker = "src.cli.cli:main"
+
+[tool.setuptools]
+packages = ["src", "src.cli", "src.core", "src.api", "src.models", "src.utils", "src.llm", "src.loaders", "src.engine", "src.exporters", "src.config", "src.experiment"]
+
+[tool.setuptools.package-data]
+src = ["py.typed"]
+
+[tool.ruff]
+# 选择 Linter
+lint.select = ["E", "F", "W", "I", "C", "B"]
+lint.ignore = ["E501", "B008", "C901", "E402"]  # 忽略行长度、常量参数、复杂度、模块导入位置（CLI 必要）
+
+# 最大循环复杂度
+lint.mccabe.max-complexity = 10
+
+# 最大行长度
+line-length = 100
+
+[tool.mypy]
+python_version = "3.8"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = false
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_subclass_template = true
+disallow_untyped_calls = true
+follow_imports = "silent"
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+
+[tool.black]
+line-length = 100
+target-version = ["py38", "py39", "py310", "py311", "py312"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+markers = [
+    "unit: 单元测试",
+    "integration: 集成测试",
+]

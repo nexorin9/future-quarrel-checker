@@ -1,0 +1,24 @@
+{
+  "result_id": "result-fixture-001",
+  "record_id": "rec-fixture-001",
+  "issues": [
+    {
+      "issue_id": "issue-001",
+      "type": "time_inconsistency",
+      "severity": "major",
+      "category": "clinical",
+      "description": "主诉提及症状持续2年，但现病史描述为3天前",
+      "suggestion": "统一症状持续时间描述",
+      "confidence": 0.9,
+      "affected_text": "主诉：反复咳嗽、咳痰2年...加重3天",
+      "start_position": 0,
+      "end_position": 30,
+      "rule_name": "time_inconsistency"
+    }
+  ],
+  "summary": {
+    "total_issues": 1,
+    "major": 1
+  },
+  "timestamp": "2024-01-15T10:30:00"
+}

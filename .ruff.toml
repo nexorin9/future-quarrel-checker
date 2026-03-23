@@ -1,0 +1,19 @@
+# Ruff 配置文件
+# 位置：.ruff.toml
+
+# 选择 Linter
+lint.select = ["E", "F", "W", "I", "C", "B"]
+lint.ignore = ["E501", "B008", "C901", "E402"]  # 忽略行长度、常量参数、复杂度、模块导入位置（CLI 必要）
+
+# 最大循环复杂度
+lint.mccabe.max-complexity = 10
+
+# 最大行长度
+line-length = 100
+
+# pydocstyle 配置
+lint.pydocstyle.convention = "google"
+
+# 格式化配置
+format.quote-style = "double"
+format.indent-style = "space"

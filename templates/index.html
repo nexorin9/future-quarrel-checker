@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>质控预演器 - 病历质控预测</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏥 质控预演器</h1>
+            <p class="subtitle">病历质控预测 - 在医生书写病历时预测未来会被质控科挑出的问题并实时提示</p>
+        </header>
+
+        <main>
+            <!-- 上传表单 -->
+            <section class="upload-section">
+                <div class="upload-card">
+                    <h2>📝 上传病历</h2>
+                    <form id="uploadForm" class="upload-form">
+                        <div class="form-group">
+                            <label for="recordId">病历编号（可选）</label>
+                            <input type="text" id="recordId" name="recordId"
+                                   placeholder="例如：RC001" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="patientId">患者编号（可选）</label>
+                            <input type="text" id="patientId" name="patientId"
+                                   placeholder="例如：PT001" class="form-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="recordType">病历类型</label>
+                            <select id="recordType" name="recordType" class="form-input">
+                                <option value="inpatient">住院病历</option>
+                                <option value="outpatient">门诊病历</option>
+                                <option value="emergency">急诊病历</option>
+                                <option value="observation">观察室病历</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="病历文本">病历文本</label>
+                            <textarea id="recordText" name="recordText"
+                                      placeholder="请输入病历文本（主诉、现病史、体格检查、诊断等内容）"
+                                      class="form-input textarea" rows="10"></textarea>
+                            <p class="form-hint">支持粘贴完整的病历内容</p>
+                        </div>
+
+                        <div class="form-options">
+                            <div class="checkbox-group">
+                                <input type="checkbox" id="useLlm" name="useLlm">
+                                <label for="useLlm">☁️ 启用 LLM 增强分析（需要 API Key）</label>
+                            </div>
+
+                            <div class="model-select" id="modelSelect" style="display: none;">
+                                <label for="model">LLM 模型</label>
+                                <select id="model" class="form-input">
+                                    <option value="gpt-4o-mini">GPT-4o Mini（推荐）</option>
+                                    <option value="gpt-4o">GPT-4o</option>
+                                    <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                                    <option value="qwen-plus">通义千问 Plus</option>
+                                    <option value="qwen-turbo">通义千问 Turbo</option>
+                                    <option value="qwen-max">通义千问 Max</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="apiKey">API 密钥（启用 LLM 时需要）</label>
+                            <input type="password" id="apiKey" name="apiKey"
+                                   placeholder="请输入 OpenAI 或阿里云 DashScope API 密钥"
+                                   class="form-input">
+                            <p class="form-hint">密钥仅在客户端使用，不会上传到服务器</p>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" id="analyzeBtn">
+                            🔍 开始分析
+                        </button>
+
+                        <!-- 批量分析切换 -->
+                        <div class="bulk-toggle" style="margin-top: 20px; text-align: center;">
+                            <label class="switch">
+                                <input type="checkbox" id="bulkMode">
+                                <span class="slider"></span>
+                                <span class="switch-label">批量分析模式</span>
+                            </label>
+                        </div>
+                    </form>
+
+                    <!-- 批量上传表单（默认隐藏） -->
+                    <div id="bulkUploadForm" class="bulk-upload-form" style="display: none; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color);">
+                        <h3 style="margin-bottom: 15px;">📁 批量上传</h3>
+                        <div class="form-group">
+                            <label for="bulkInput">批量输入</label>
+                            <textarea id="bulkInput" class="form-input textarea" rows="8"
+                                      placeholder='[{"record_id":"RC001","text":"病历内容1..."},{"record_id":"RC002","text":"病历内容2..."}]'></textarea>
+                            <p class="form-hint">支持 JSON 数组格式，每行一个病历对象</p>
+                        </div>
+                        <button type="button" class="btn btn-secondary" id="analyzeBulkBtn">🚀 批量分析</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 结果展示 -->
+            <section class="result-section" id="resultSection" style="display: none;">
+                <div class="result-card">
+                    <div class="result-header">
+                        <h2>📊 分析结果</h2>
+                        <div class="result-actions">
+                            <button class="btn btn-secondary" id="exportJsonBtn">📥 导出 JSON</button>
+                            <button class="btn btn-secondary" id="exportMdBtn">📝 导出 Markdown</button>
+                            <button class="btn btn-secondary" id="exportExcelBtn">📊 导出 Excel</button>
+                            <button class="btn btn-secondary" id="resetBtn">🔄 重新分析</button>
+                        </div>
+                    </div>
+
+                    <!-- 加载状态 -->
+                    <div class="loading-container" id="loadingContainer" style="display: none;">
+                        <div class="spinner"></div>
+                        <p class="loading-text">正在分析病历，请稍候...</p>
+                        <p class="loading-subtext" id="loadingSubtext" style="font-size: 0.85rem; color: #95a5a6; margin-top: 8px;"></p>
+                    </div>
+
+                    <!-- 统计概览 -->
+                    <div class="summary-card" id="summaryCard">
+                        <h3>📈 统计概览</h3>
+                        <div class="summary-grid">
+                            <div class="summary-item total">
+                                <span class="summary-label">总问题数</span>
+                                <span class="summary-value total-value" id="totalIssues">0</span>
+                            </div>
+                            <div class="summary-item critical">
+                                <span class="summary-label">严重</span>
+                                <span class="summary-value critical-value" id="criticalCount">0</span>
+                            </div>
+                            <div class="summary-item major">
+                                <span class="summary-label">较重</span>
+                                <span class="summary-value major-value" id="majorCount">0</span>
+                            </div>
+                            <div class="summary-item minor">
+                                <span class="summary-label">轻微</span>
+                                <span class="summary-value minor-value" id="minorCount">0</span>
+                            </div>
+                        </div>
+                        <div class="summary-actions">
+                            <button class="btn btn-outline btn-sm" id="showFiltersBtn">📂 分类筛选</button>
+                            <button class="btn btn-outline btn-sm" id="exportAllBtn">💾 导出全部</button>
+                        </div>
+                    </div>
+
+                    <!-- 分类筛选 -->
+                    <div class="filter-section" id="filterSection" style="display: none; margin-bottom: 20px;">
+                        <h4 style="margin-bottom: 12px;">📋 分类筛选</h4>
+                        <div class="filter-tags">
+                            <button class="filter-tag active" data-filter="all">全部</button>
+                            <button class="filter-tag" data-filter="time_inconsistency">时间不一致</button>
+                            <button class="filter-tag" data-filter="missing_field">字段缺失</button>
+                            <button class="filter-tag" data-filter="logic_conflict">逻辑冲突</button>
+                            <button class="filter-tag" data-filter="signature_issue">签名问题</button>
+                            <button class="filter-tag" data-filter="format_issue">格式问题</button>
+                        </div>
+                        <button class="filter-clear" id="clearFilters">清除筛选</button>
+                    </div>
+
+                    <!-- 问题列表 -->
+                    <div class="issues-section">
+                        <div class="issues-header">
+                            <h3>⚠️ 质控问题</h3>
+                            <span class="issues-count" id="issuesCount">0 个问题</span>
+                        </div>
+                        <div id="issuesList" class="issues-list">
+                            <!-- 问题项将通过 JS 动态插入 -->
+                        </div>
+
+                        <div class="no-issues" id="noIssues" style="display: none;">
+                            <div class="no-issues-icon">✓</div>
+                            <h4>恭喜！未发现明显质控问题</h4>
+                            <p>病历内容基本符合质控要求，但仍建议人工复核。</p>
+                        </div>
+                    </div>
+
+                    <!-- 病历信息 -->
+                    <div class="record-info">
+                        <h3>📄 病历信息</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="info-label">病历编号：</span>
+                                <span class="info-value" id="infoRecordId">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">患者编号：</span>
+                                <span class="info-value" id="infoPatientId">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">病历类型：</span>
+                                <span class="info-value" id="infoRecordType">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">分析时间：</span>
+                                <span class="info-value" id="infoTimestamp">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">分析模式：</span>
+                                <span class="info-value" id="infoAnalysisMode">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 批量分析结果 -->
+                    <div class="batch-results" id="batchResults" style="display: none; margin-top: 30px; padding-top: 20px; border-top: 2px solid var(--border-color);">
+                        <h3>📊 批量分析结果</h3>
+                        <div class="batch-summary" id="batchSummary"></div>
+                        <div class="batch-list" id="batchList"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>质控预演器 v0.1.0 | <a href="#" onclick="showAbout()">关于</a></p>
+        </footer>
+    </div>
+
+    <!-- 模态框 -->
+    <div class="modal" id="aboutModal" style="display: none;">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <h2>关于质控预演器</h2>
+            <p>质控预演器是一款病历质控预测工具，旨在帮助医生在书写病历时实时预测可能被质控科挑出的问题。</p>
+            <div class="modal-section">
+                <h3>功能特点</h3>
+                <ul>
+                    <li><strong>规则引擎分析</strong>：基于规则的质控检查</li>
+                    <li><strong>LLM 增强分析</strong>：使用大语言模型智能预测质控问题</li>
+                    <li><strong>多种输出格式</strong>：JSON、Markdown、Excel</li>
+                    <li><strong>实时反馈</strong>：在书写过程中即时提示</li>
+                </ul>
+            </div>
+            <div class="modal-section">
+                <h3>质控问题类型</h3>
+                <ul>
+                    <li><strong>时间不一致</strong>：主诉时间与记录内容矛盾</li>
+                    <li><strong>字段缺失</strong>：必填字段未填写</li>
+                    <li><strong>逻辑冲突</strong>：诊断与症状不匹配</li>
+                    <li><strong>前后文矛盾</strong>：相同术语前后描述不一致</li>
+                    <li><strong>签名缺失</strong>：缺少医生签名</li>
+                    <li><strong>格式问题</strong>：时间格式、病历格式不规范</li>
+                </ul>
+            </div>
+            <button class="btn btn-primary" onclick="closeModal()">关闭</button>
+        </div>
+    </div>
+
+    <!-- 问题详情模态框 -->
+    <div class="modal" id="issueDetailModal" style="display: none;">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <h2 id="detailTitle">问题详情</h2>
+            <div class="detail-content" id="detailContent"></div>
+            <div class="detail-actions">
+                <button class="btn btn-secondary" id="ignoreIssueBtn">_mark as resolved_</button>
+                <button class="btn btn-primary" id="confirmIssueBtn">确认问题</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/main.js"></script>
+    <script src="/static/result-view.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# Python
+.env
+.venv
+venv/
+node_modules/
+data/
+logs/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment variables
+.env.*
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Coverage
+coverage/
+htmlcov/
+
+# Test
+.pytest_cache/
+
+# IDE
+.idea/

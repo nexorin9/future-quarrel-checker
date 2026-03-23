@@ -1,0 +1,36 @@
+{
+  "issues": [
+    {
+      "issue_id": "issue-001",
+      "type": "time_inconsistency",
+      "severity": "major",
+      "category": "clinical",
+      "description": "主诉时间与现病史不一致",
+      "suggestion": "请核对并统一时间描述",
+      "confidence": 0.9,
+      "affected_text": "主诉：3天...现病史：5天"
+    },
+    {
+      "issue_id": "issue-002",
+      "type": "signature_issue",
+      "severity": "major",
+      "category": "documentation",
+      "description": "缺少电子签名",
+      "suggestion": "请添加电子签名",
+      "confidence": 0.95
+    },
+    {
+      "issue_id": "issue-003",
+      "type": "missing_field",
+      "severity": "critical",
+      "category": "documentation",
+      "description": "缺少既往史",
+      "suggestion": "请补充既往史",
+      "confidence": 0.88
+    }
+  ],
+  "metadata": {
+    "source": "test_fixture",
+    "timestamp": "2024-01-15T10:00:00"
+  }
+}
